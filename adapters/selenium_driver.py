@@ -2,6 +2,7 @@ import os
 import tempfile
 import uuid
 import logging
+import shutil
 from typing import Any
 from selenium import webdriver  # type: ignore
 from selenium.webdriver.chrome.service import Service  # type: ignore
@@ -29,12 +30,13 @@ class ChromeDriverFactory:
         profile_dir = self._user_data_dir
         os.makedirs(profile_dir, exist_ok=True)
 
-        def _build_options(using_dir: str):
+        def _build_options(using_dir: str | None):
             opts = webdriver.ChromeOptions()
             chrome_bin = os.environ.get("CHROME_BIN")
             if chrome_bin:
                 opts.binary_location = chrome_bin  # type: ignore
-            opts.add_argument(f"--user-data-dir={using_dir}")
+            if using_dir:
+                opts.add_argument(f"--user-data-dir={using_dir}")
             opts.add_argument("--no-sandbox")
             opts.add_argument("--disable-gpu")
             opts.add_argument(f"--window-size={self._window_size}")
@@ -54,7 +56,7 @@ class ChromeDriverFactory:
             opts.add_argument("--disable-extensions")
             return opts
 
-        def _make_driver(using_dir: str):
+        def _make_driver(using_dir: str | None):
             opts = _build_options(using_dir)
             chromedriver_path = os.environ.get("CHROMEDRIVER_PATH")
             if chromedriver_path and os.path.exists(chromedriver_path):
@@ -70,12 +72,28 @@ class ChromeDriverFactory:
             if "user data directory is already in use" in msg:
                 # Fallback: ephemeral unique profile (CI parallelism or stale lock)
                 tmp_dir = os.path.join(tempfile.gettempdir(), f"tlsprofile-{uuid.uuid4().hex}")
-                os.makedirs(tmp_dir, exist_ok=True)
+                try:
+                    if os.path.exists(tmp_dir):
+                        shutil.rmtree(tmp_dir, ignore_errors=True)
+                    os.makedirs(tmp_dir, exist_ok=True)
+                except Exception:  # pragma: no cover
+                    pass
                 logger.warning(
                     "profile directory locked; using temporary directory instead",
                     extra={"original": profile_dir, "temp": tmp_dir},
                 )
-                driver = _make_driver(tmp_dir)
+                try:
+                    driver = _make_driver(tmp_dir)
+                except Exception as e2:
+                    # Final fallback: launch without specifying user-data-dir at all
+                    if "user data directory is already in use" in str(e2).lower():
+                        logger.warning(
+                            "temp profile also locked; launching without custom profile",
+                            extra={"temp": tmp_dir},
+                        )
+                        driver = _make_driver(None)
+                    else:
+                        raise
             else:
                 raise
 

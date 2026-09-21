@@ -1,0 +1,32 @@
+name: Production Bot Deployment & Secrets Workflow
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  run-bot-check:
+    name: Production Environment Verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Verify Environment Variables & Dry Run
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TLS_LOGIN_URL: ${{ secrets.TLS_LOGIN_URL }}
+          TLS_API_TOKEN: ${{ secrets.TLS_API_TOKEN }}
+          TLS_SESSION_COOKIE: ${{ secrets.TLS_SESSION_COOKIE }}
+          OFFLINE: 'true'
+          FAKE_DRIVER: 'true'
+        run: |
+          python bot.py

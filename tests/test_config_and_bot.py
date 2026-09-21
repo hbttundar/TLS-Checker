@@ -44,7 +44,7 @@ def test_bot_main_online_fast(monkeypatch):
         async def wait(self): return None
     monkeypatch.setattr(bot_module, 'ChromeDriverFactory', lambda *a, **k: types.SimpleNamespace(create=lambda : types.SimpleNamespace(current_url='u', page_source='html', get=lambda u: None, refresh=lambda : None, quit=lambda : None)))
     class DummyApp:
-        def __init__(self): self.handlers=[]; self.bot=types.SimpleNamespace(send_message=lambda **k: None)
+        def __init__(self): self.handlers=[]; self.bot=types.SimpleNamespace(send_message=lambda **k: None); self.updater=None
         def add_handler(self, h): self.handlers.append(h)
         async def start(self): return None
         async def stop(self): return None
@@ -59,6 +59,7 @@ def test_bot_main_online_fast(monkeypatch):
         def __init__(self, *a, **k): self._thread=None
         def start(self): pass
         def stop(self): pass
+        def join(self, timeout=None): pass
         def is_running(self): return True
     monkeypatch.setattr(bot_module, 'MonitorService', DummyMonitor)
     async def run():

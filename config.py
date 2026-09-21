@@ -17,6 +17,8 @@ class Config:
     # Core bot / external API
     telegram_token: str
     tls_login_url: str
+    tls_api_token: str | None
+    tls_session_cookie: str | None
 
     # Monitoring cadence
     check_interval: int
@@ -41,6 +43,7 @@ class Config:
 
     # Persistence & subscribers
     subscribers_file: str
+    applicants_file: str
     subscriber_backend: str  # file | memory (extensible for redis/postgres)
 
     # Resilience
@@ -83,7 +86,9 @@ class Config:
 
         return Config(
             telegram_token=os.environ["TELEGRAM_TOKEN"],
-            tls_login_url=os.getenv("TLS_LOGIN_URL", "https://visas-de.tlscontact.com/en/ir/THR/login"),
+            tls_login_url=os.getenv("TLS_LOGIN_URL", "https://visas-de.tlscontact.com/visa/ir/irTHR2de/home"),
+            tls_api_token=os.getenv("TLS_API_TOKEN") or None,
+            tls_session_cookie=os.getenv("TLS_SESSION_COOKIE") or None,
             check_interval=int(os.getenv("CHECK_INTERVAL", "300")),
             min_check_interval=int(os.getenv("MIN_CHECK_INTERVAL", "180")),
             max_check_interval=int(os.getenv("MAX_CHECK_INTERVAL", "420")),
@@ -109,6 +114,7 @@ class Config:
             start_monitor_after_login=_bool(os.getenv("START_MONITOR_AFTER_LOGIN", "true"), True),
             custom_user_agent=os.getenv("CUSTOM_USER_AGENT") or None,
             subscribers_file=os.getenv("SUBSCRIBERS_FILE", "subscribers.json"),
+            applicants_file=os.getenv("APPLICANTS_FILE", "applicants.json"),
             subscriber_backend=os.getenv("SUBSCRIBER_BACKEND", "file"),
             error_backoff_base=int(os.getenv("ERROR_BACKOFF_BASE", "30")),
             error_backoff_max=int(os.getenv("ERROR_BACKOFF_MAX", "600")),

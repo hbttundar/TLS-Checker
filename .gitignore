@@ -43,6 +43,7 @@ bot_api_token.txt
 
 # --- Runtime generated data (persisted via Render disk, not source) ---
 subscribers.json
+applicants.json
 chrome_profile/
 data/
 
